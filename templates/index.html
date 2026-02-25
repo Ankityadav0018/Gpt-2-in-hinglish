@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fine-Tuned Language Model — Hinglish Text Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: #aaa;
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        .card h2 {
+            font-size: 1.15rem;
+            margin-bottom: 18px;
+            color: #c4b5fd;
+        }
+
+        .input-group { margin-bottom: 18px; }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: #bbb;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        textarea:focus { outline: none; border-color: #667eea; }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .controls label {
+            font-size: 0.8rem;
+            color: #aaa;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .controls input[type="range"],
+        .controls input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 0.9rem;
+        }
+
+        .range-val {
+            font-size: 0.8rem;
+            color: #667eea;
+            float: right;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 32px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .output-area {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            min-height: 80px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            display: none;
+        }
+
+        .output-area.visible { display: block; }
+
+        .output-label {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .output-text { color: #a5f3fc; }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.visible { display: block; }
+
+        .spinner {
+            display: inline-block;
+            width: 24px; height: 24px;
+            border: 3px solid rgba(102,126,234,0.3);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: rgba(0,0,0,0.25);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-card .value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-card .label {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .sample-prompts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .sample-btn {
+            padding: 6px 14px;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 20px;
+            background: rgba(255,255,255,0.05);
+            color: #ccc;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sample-btn:hover {
+            background: rgba(102,126,234,0.2);
+            border-color: #667eea;
+            color: #fff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .badge-green { background: rgba(34,197,94,0.2); color: #4ade80; }
+        .badge-yellow { background: rgba(234,179,8,0.2); color: #facc15; }
+
+        footer {
+            text-align: center;
+            padding: 30px 0 10px;
+            color: #555;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 Hinglish Text Generator</h1>
+            <p>Fine-Tuned Language Model on Regional (Hinglish) Dataset</p>
+            <p style="margin-top:4px; font-size:0.8rem; color:#666;">
+                Lovely Professional University — Python & Full Stack Development
+            </p>
+        </header>
+
+        <!-- Model Status -->
+        <div class="card">
+            <h2>📡 Model Status</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="value">GPT-2</div>
+                    <div class="label">Base Model</div>
+                </div>
+                <div class="stat-card">
+                    <div class="value">
+                        {% if has_fine_tuned %}
+                            <span class="badge badge-green">READY</span>
+                        {% else %}
+                            <span class="badge badge-yellow">BASE ONLY</span>
+                        {% endif %}
+                    </div>
+                    <div class="label">Fine-Tuned Status</div>
+                </div>
+                {% if history %}
+                <div class="stat-card">
+                    <div class="value">{{ "%.4f"|format(history.get('training_loss', 0)) }}</div>
+                    <div class="label">Training Loss</div>
+                </div>
+                <div class="stat-card">
+                    <div class="value">{{ "%.4f"|format(history.get('eval_loss', 0)) }}</div>
+                    <div class="label">Eval Loss</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Text Generation -->
+        <div class="card">
+            <h2>✍️ Generate Text</h2>
+            <div class="input-group">
+                <label>Enter your prompt (Hinglish / English)</label>
+                <textarea id="prompt" placeholder="e.g., Python ek bahut powerful language hai jo...">Python ek bahut</textarea>
+            </div>
+
+            <!-- Sample Prompts -->
+            <label style="font-size:0.8rem; color:#888; margin-bottom:8px; display:block;">
+                Try a sample prompt:
+            </label>
+            <div class="sample-prompts">
+                <button class="sample-btn" onclick="setPrompt('Python ek bahut')">Python ek bahut</button>
+                <button class="sample-btn" onclick="setPrompt('Machine learning mein')">Machine learning mein</button>
+                <button class="sample-btn" onclick="setPrompt('Aaj kal artificial intelligence')">Aaj kal AI</button>
+                <button class="sample-btn" onclick="setPrompt('Programming sikhne ke liye')">Programming sikhne</button>
+                <button class="sample-btn" onclick="setPrompt('Deep learning neural networks')">Deep learning</button>
+                <button class="sample-btn" onclick="setPrompt('Hinglish mein baat karna')">Hinglish mein</button>
+            </div>
+
+            <!-- Generation Controls -->
+            <div class="controls" style="margin-top:18px;">
+                <div>
+                    <label>Max Tokens <span class="range-val" id="tok-val">150</span></label>
+                    <input type="range" id="max_tokens" min="50" max="300" value="150"
+                           oninput="document.getElementById('tok-val').textContent=this.value">
+                </div>
+                <div>
+                    <label>Temperature <span class="range-val" id="temp-val">0.8</span></label>
+                    <input type="range" id="temperature" min="0.1" max="1.5" step="0.1" value="0.8"
+                           oninput="document.getElementById('temp-val').textContent=this.value">
+                </div>
+                <div>
+                    <label>Top-K <span class="range-val" id="topk-val">50</span></label>
+                    <input type="range" id="top_k" min="1" max="100" value="50"
+                           oninput="document.getElementById('topk-val').textContent=this.value">
+                </div>
+                <div>
+                    <label>Top-P <span class="range-val" id="topp-val">0.95</span></label>
+                    <input type="range" id="top_p" min="0.1" max="1.0" step="0.05" value="0.95"
+                           oninput="document.getElementById('topp-val').textContent=this.value">
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="generate-btn" onclick="generateText()">
+                🚀 Generate Text
+            </button>
+
+            <div class="loading" id="loading">
+                <span class="spinner"></span> Generating text, please wait...
+            </div>
+
+            <div class="output-area" id="output">
+                <div class="output-label">🤖 Generated Output (<span id="model-label"></span>)</div>
+                <div class="output-text" id="output-text"></div>
+            </div>
+        </div>
+
+        <footer>
+            Fine-Tuning a Small Language Model on a Regional Dataset &bull;
+            LPU &bull; Python & Full Stack Development
+        </footer>
+    </div>
+
+    <script>
+        function setPrompt(text) {
+            document.getElementById('prompt').value = text;
+        }
+
+        async function generateText() {
+            const prompt = document.getElementById('prompt').value.trim();
+            if (!prompt) { alert('Please enter a prompt.'); return; }
+
+            const btn = document.getElementById('generate-btn');
+            const loading = document.getElementById('loading');
+            const output = document.getElementById('output');
+
+            btn.disabled = true;
+            loading.classList.add('visible');
+            output.classList.remove('visible');
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        max_new_tokens: parseInt(document.getElementById('max_tokens').value),
+                        temperature: parseFloat(document.getElementById('temperature').value),
+                        top_k: parseInt(document.getElementById('top_k').value),
+                        top_p: parseFloat(document.getElementById('top_p').value),
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    document.getElementById('output-text').textContent = '❌ Error: ' + data.error;
+                } else {
+                    document.getElementById('output-text').textContent = data.generated_text;
+                    document.getElementById('model-label').textContent = data.model + ' on ' + data.device;
+                }
+
+                output.classList.add('visible');
+            } catch (err) {
+                document.getElementById('output-text').textContent = '❌ Error: ' + err.message;
+                output.classList.add('visible');
+            } finally {
+                btn.disabled = false;
+                loading.classList.remove('visible');
+            }
+        }
+
+        // Allow Ctrl+Enter to generate
+        document.getElementById('prompt').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') { generateText(); }
+        });
+    </script>
+</body>
+</html>

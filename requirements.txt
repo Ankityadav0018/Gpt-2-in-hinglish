@@ -1,0 +1,11 @@
+torch==2.2.2
+transformers==4.40.2
+datasets
+accelerate
+flask
+pandas
+scikit-learn
+tqdm
+sentencepiece
+protobuf
+numpy<2
